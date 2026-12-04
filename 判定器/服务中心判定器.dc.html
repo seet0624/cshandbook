@@ -11,13 +11,13 @@
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));border-bottom:1px solid var(--line);">
     <label style="display:block;padding:20px 24px;border-right:1px solid var(--line);">
       <span style="display:block;font-family:var(--serif);font-weight:700;font-size:13px;color:var(--gold-deep);letter-spacing:.08em;margin-bottom:8px;">币别</span>
-      <select value="{{ curCode }}" onChange="{{ onCur }}" style="width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--card);border-radius:10px;border:1px solid var(--line);border-radius:0;cursor:pointer;">
+      <select value="{{ curCode }}" onChange="{{ onCur }}" style="width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--card);border-radius:10px;border:1px solid var(--line);cursor:pointer;">
         <sc-for list="{{ curOpts }}" as="c" hint-placeholder-count="1"><option value="{{ c.c }}">{{ c.label }}</option></sc-for>
       </select>
     </label>
     <label style="display:block;padding:20px 24px;border-right:1px solid var(--line);">
       <span style="display:block;font-family:var(--serif);font-weight:700;font-size:13px;color:var(--gold-deep);letter-spacing:.08em;margin-bottom:8px;">加入工具</span>
-      <select value="" onChange="{{ onAdd }}" style="width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--card);border-radius:10px;border:1px solid var(--line);border-radius:0;cursor:pointer;">
+      <select value="" onChange="{{ onAdd }}" style="width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:var(--card);border-radius:10px;border:1px solid var(--line);cursor:pointer;">
         <option value="">选择工具…</option>
         <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1">
           <optgroup label="{{ g.label }}">
@@ -28,7 +28,7 @@
     </label>
     <label style="display:block;padding:20px 24px;">
       <span style="display:block;font-family:var(--serif);font-weight:700;font-size:13px;color:var(--gold-deep);letter-spacing:.08em;margin-bottom:8px;">或直接输入总额</span>
-      <input value="{{ manual }}" onChange="{{ onManual }}" inputMode="decimal" placeholder="如换购价" style="width:100%;box-sizing:border-box;padding:11px 12px;font-size:16px;font-family:var(--latin);color:var(--ink);background:var(--card);border-radius:10px;border:1px solid var(--line);border-radius:0;"></input>
+      <input value="{{ manual }}" onChange="{{ onManual }}" inputMode="decimal" placeholder="如换购价" style="width:100%;box-sizing:border-box;padding:11px 12px;font-size:16px;font-family:var(--latin);color:var(--ink);background:var(--card);border-radius:10px;border:1px solid var(--line);"></input>
     </label>
   </div>
 
