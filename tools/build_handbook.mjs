@@ -145,5 +145,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       + 'export const HANDBOOK = ' + JSON.stringify(text) + ';\n'
       + 'export const SECTIONS = ' + JSON.stringify(sectionIndex(CS)) + ';\n');
     console.log(`handbook: ${text.length} 字 → ${path.relative(ROOT, OUT)}`);
+    // 两个判定器的程序原样搬进后端（ask/calc.mjs 用），助手算的跟同事在页面上按出来的一定一样
+    const judge = (f) => { const m = fs.readFileSync(path.join(ROOT, '判定器', f), 'utf8').match(/class Component extends DCLogic \{[\s\S]*?\n\}\n(?=<\/script>)/); if (!m) throw new Error('读不到 ' + f + ' 的程序'); return '(() => { ' + m[0] + ' return Component; })()'; };
+    const to = path.join(path.dirname(OUT), 'judge.mjs');
+    fs.writeFileSync(to, '// 自动生成，请勿手改：由 tools/build_handbook.mjs 从 判定器/ 和 工具资料/ 生成\nclass DCLogic { setState() {} }\n'
+      + 'export const ServiceCenter = ' + judge('服务中心判定器.dc.html') + ';\nexport const Upline = ' + judge('改线判定器.dc.html') + ';\n'
+      + 'export const FACTS = ' + fs.readFileSync(path.join(ROOT, '工具资料', '工具网站.json'), 'utf8').trim() + ';\n');
+    const { TOOLS } = await import('../netlify/functions/ask/calc.mjs');
+    if (TOOLS.length < 50 || TOOLS.some((t) => !t.price.MYR || !t.pv)) throw new Error('判定器的价格表读不完整');   // 宁可停住不上线，也不要报错价
+    console.log(`工具 ${TOOLS.length} 件`);
   }
 }
