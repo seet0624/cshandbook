@@ -15,23 +15,27 @@ function bare(s) { return String(s).toLowerCase().replace(/（.*?）|\(.*?\)|[\s
 const stem = (s) => bare(s).replace(/(手链|手表|吊坠|戒指|耳环|平衡牌|风水门牌|风水桌牌|桌牌|牌|命名)$/, '') || bare(s);
 const names = (t) => [t.n, ...t.facts.flatMap((f) => [f.site, f.en])];
 
-// 同事打的名字对到工具：全名 → 去掉「手表/戒指」的叫法 → 有包含的；男女款分得出就只给那一款
+// 同事打的名字对到工具：先全名，再看包含（去掉「手表/戒指」这些字）。
+// 说了是哪一类、男款女款，对到的就一定要是那一类、那一款；「开泰手表」不能拿开泰戒指来充数
 export function find(name) {
-  const q = bare(name), sex = (String(name).match(/[男女]/) || [])[0], k = stem(String(name).replace(/[男女]款?/g, ''));
-  if (!q) return [];
-  let hit = TOOLS.filter((t) => bare(t.n) === q && t.n === name);
-  for (const same of [(t) => names(t).some((n) => bare(n) === bare(String(name).replace(/[男女]款?/g, ''))), (t) => names(t).some((n) => stem(n) === k), (t) => k.length > 1 && names(t).some((n) => bare(n).includes(k))]) { if (hit.length) break; hit = TOOLS.filter(same); }
-  const only = sex && hit.filter((t) => t.n.includes(sex));
-  return only && only.length ? only : hit;
+  const text = String(name ?? '').replace(/[男女]款?/g, ''), q = bare(text), k = stem(text); if (!q) return [];
+  const kind = (q.match(/手链|手表|吊坠|戒指|耳环/) || [])[0], sex = (String(name).match(/[男女]/) || [])[0];
+  const right = (t) => (!kind || t.c === kind) && (!sex || !/[男女]款/.test(t.n) || t.n.includes(sex + '款'));
+  for (const same of [(t) => t.n === name, (t) => names(t).some((n) => bare(n) === q), (t) => k.length > 1 && names(t).some((n) => bare(n).includes(k))]) {
+    const hit = TOOLS.filter((t) => right(t) && same(t)); if (hit.length) return hit;
+  }
+  return [];
 }
+const none = (name) => { const k = stem(String(name ?? '').replace(/[男女]款?/g, '')), near = k.length > 1 ? TOOLS.filter((t) => names(t).some((n) => bare(n).includes(k))).slice(0, 4).map((t) => t.n) : []; return near.length ? { 结果: '没有这一件，不要直接报价；请同事确认是不是说错种类或款式', 相近的: near } : { 结果: '资料里没有这件工具，不要猜；请同事确认名称' }; };
 
 const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const cur = (code) => D.cur.find((c) => c.c === code) || D.cur[0];
 
 export function toolInfo({ names: list, currency, details }) {
-  return (Array.isArray(list) ? list : []).slice(0, 8).map((name) => {
+  if ((Array.isArray(list) ? list : []).length > 12) return { 查不了: '一次最多查 12 件，请分开查' };
+  return (Array.isArray(list) ? list : []).map((name) => {
     const hit = find(name);
-    if (!hit.length) return { 问: name, 结果: '资料里没有这件工具，不要猜；请同事确认名称' };
+    if (!hit.length) return { 问: name, ...none(name) };
     if (hit.length > 6) return { 问: name, 结果: '太多件符合，请同事说清楚是哪一件', 可能是: hit.map((t) => t.n) };
     return { 问: name, 工具: hit.map((t) => {
       const c = cur(currency), o = { 名称: t.n, 价格: t.price[c.c] ? c.c + ' ' + num(t.price[c.c]) : '没有 ' + c.c + ' 的价格', PV: t.pv || '没写' };
@@ -44,10 +48,15 @@ export function toolInfo({ names: list, currency, details }) {
 
 export function serviceCenter({ currency, items, total }) {
   const c = cur(currency), j = new ServiceCenter(), sel = {};
+  const list = Array.isArray(items) ? items : [];
+  // 数字不对就说算不了，不自己改成别的数字去算
+  if (list.length && total > 0) return { 算不了: '工具和总额只能给一个：知道工具就把 total 填 0' };
+  if (list.length > 20) return { 算不了: '一次最多算 20 种工具，请同事用服务中心判定器' };
   if (!(total > 0)) {
-    for (const it of Array.isArray(items) ? items.slice(0, 20) : []) {
-      const hit = find(it.name), q = Math.min(99, Math.floor(it.qty) || 1);
-      if (hit.length !== 1) return { 算不了: hit.length ? `「${it.name}」有几件符合，请同事说是哪一件` : `资料里没有「${it.name}」`, 可能是: hit.slice(0, 6).map((t) => t.n) };
+    for (const it of list) {
+      if (!Number.isInteger(it?.qty) || it.qty < 1 || it.qty > 99) return { 算不了: `「${it?.name}」的数量是 ${it?.qty}，只能算 1 到 99 件的整数，请跟同事确认` };
+      const hit = find(it.name), q = it.qty;
+      if (hit.length !== 1) return { 算不了: hit.length ? `「${it.name}」有几件符合，请同事说是哪一件` : `没有「${it.name}」这一件，请同事确认`, 可能是: hit.length ? hit.slice(0, 6).map((t) => t.n) : none(it.name).相近的 || [] };
       if (!hit[0].price[c.c]) return { 算不了: `「${hit[0].n}」没有 ${c.c} 的价格` };
       sel[hit[0].i] = (sel[hit[0].i] || 0) + q;
     }
@@ -66,6 +75,7 @@ export function serviceCenter({ currency, items, total }) {
 }
 
 export function changeUpline(st) {
+  if ((st?.change === 'ret' && st.scope !== 'in') || (st?.change === 'place' && st.scope === 'new')) return { 判不了: '这两个条件不能一起选（归还原邀约人只在团队内部；去新团队不能只改安置人），请再问同事一次' };
   const r = new Upline().decide(st || {});
   return { 情形: r.kase + ' ' + r.title, 结论: r.summary, 费用: r.fee[0], 业绩及级别: r.reset[0], 需谁同意: r.agree[0], 步骤: r.steps.map((s) => s.t + '（' + s.who + '）' + (s.d ? '，' + s.d : '')), 要核对: r.checklist.map((x) => x[0]) };
 }

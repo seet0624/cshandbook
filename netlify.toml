@@ -1,6 +1,6 @@
 # 只用于「数易助手」后端（Netlify Functions）。客服门户本身仍在 GitHub Pages。
 [build]
-  command = "node tools/build_handbook.mjs"
+  command = "node tools/build_handbook.mjs && node tools/test_calc.mjs && node tools/test_ticket.mjs"   # 价格、判定、遮蔽的考题没过就不上线
   publish = "netlify/public"
 
 [functions]

@@ -5,7 +5,7 @@
 import { HANDBOOK, SECTIONS } from '../ask/handbook.mjs';
 import { CATALOG } from '../ask/calc.mjs';
 import { mask, noDate } from '../ask/mask.mjs';
-import { allowed, apiError, corsHeaders, env, json, talk } from '../ask/ask.mjs';
+import { allowed, apiError, corsHeaders, env, json, parse, talk, Unfinished } from '../ask/ask.mjs';
 
 const MAX_MESSAGES = 12, MAX_TEXT = 4000, MAX_TOTAL = 20000;
 
@@ -88,8 +88,9 @@ export function tidy(data) {
 
 export async function look(text) {
   const res = await talk(SYSTEM, SCHEMA, [{ role: 'user', content: text }]);
-  if (res.stop_reason === 'refusal' || res.stop_reason === 'max_tokens') throw new Error('没写完：' + res.stop_reason);
-  return tidy(JSON.parse(res.content.filter((b) => b.type === 'text').map((b) => b.text).join('')));
+  const data = parse(res);
+  if (!data?.need || !data?.summary) throw new Unfinished('空的回答');
+  return tidy(data);
 }
 
 export default async (req) => {

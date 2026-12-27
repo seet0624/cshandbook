@@ -16,10 +16,14 @@ assert.equal(sc([{ name: '天晋手表', qty: 1 }]).补PV美金, '4,630.56');
 assert.ok(/50% 工具（天晋手表）[\s\S]*30% 工具（开泰戒指）/.test(sc([{ name: '天晋', qty: 1 }, { name: '开泰戒指', qty: 1 }]).算式));
 assert.ok(/未达/.test(sc([{ name: '天解手表', qty: 1 }], 'SGD').判定) && /139,000 档/.test(sc([{ name: '天解手表', qty: 3 }]).判定));
 assert.ok(sc([], 'MYR', 108675).补PV_30比例.includes('2778.33') && sc([]).算不了 && sc([{ name: '天富', qty: 1 }]).可能是.length === 2);
+for (const qty of [0, -1, 100, 1.5, null]) assert.ok(/数量/.test(sc([{ name: '天解手表', qty }]).算不了), String(qty));
+assert.ok(sc(Array(21).fill({ name: '天解手表', qty: 1 })).算不了 && sc([{ name: '天解手表', qty: 3 }], 'MYR', 5000).算不了);
+assert.ok(!find('开泰手表').length && !find('天晋戒指').length && !find('天星手表男款').length && !find('瑞启女款').length && one('幸福手链').名称 === '数字幸福手链' && find('幸福').length === 2 && toolInfo({ names: ['开运手表'], currency: 'MYR' })[0].相近的[0] === '开运吊坠' && sc([{ name: '天解戒指', qty: 1 }]).算不了 && toolInfo({ names: Array(13).fill('天解'), currency: 'MYR' }).查不了 && toolInfo({ names: Array(12).fill('天解'), currency: 'MYR' }).length === 12);
 // 改线
 const up = (x) => changeUpline({ scope: 'in', change: 'inv', ret: 'gt6', due: 'ok', tools: 'yes', recent: 'no', ...x });
 assert.ok(up({}).费用 === 'RM600 手续费' && /原邀约人签名/.test(up({ due: 'early' }).需谁同意) && up({ recent: 'yes' }).费用 === '不受理' && /免费/.test(up({ tools: 'no' }).费用));
-assert.ok(/没有这个工具/.test(call('rm', {})) && /错误/.test(call('service_center', { currency: 'MYR', items: [null], total: 0 })));
+assert.ok(/^清零/.test(up({}).业绩及级别) && /不用清零/.test(up({ tools: 'no' }).业绩及级别) && up({ change: 'ret', ret: 'lt6' }).业绩及级别 === '不清零' && up({ scope: 'new', change: 'ret' }).判不了);
+assert.ok(/没有这个工具/.test(call('rm', {})) && /算不了/.test(call('service_center', { currency: 'MYR', items: [null], total: 0 })));
 // 跟 AI 来回：查完把结果交回去；一直查也会停下来回答
 const seen = [], api = (stop) => ({ beta: { messages: { create: async (q) => { seen.push(q); return stop(seen.length, q); } } } });
 const use = { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'a', name: 'tool_info', input: { names: ['天解'], currency: 'MYR', details: false } }] }, end = { stop_reason: 'end_turn', content: [] };

@@ -141,7 +141,7 @@ function cleanHistory(history) {
 
 // 问一次 AI；中间它要查价格、算服务中心，就当场跑给它，最多四轮（/api/ticket 也用）
 export async function talk(system, schema, messages, api = client) {
-  const msgs = [...messages], until = Date.now() + 50_000;
+  const msgs = [...messages], until = Date.now() + 40_000;   // 助手页面等 45 秒
   for (let turn = 0; ; turn++) {
     const last = turn >= 4 || Date.now() > until - 20_000;   // 时间快到了：不准再查，直接回答
     const res = await api.beta.messages.create({
@@ -154,7 +154,7 @@ export async function talk(system, schema, messages, api = client) {
       tool_choice: last ? { type: 'none' } : { type: 'auto' },
       messages: msgs,
       output_config: { effort: EFFORT, format: { type: 'json_schema', schema } },
-    }, { timeout: Math.max(5_000, until - Date.now()) });
+    }, { timeout: Math.max(5_000, until - Date.now()), maxRetries: 0 });   // 不自动再试：页面等不了那么久，也多花一次钱
     if (res.stop_reason !== 'tool_use' || last) return res;
     msgs.push({ role: 'assistant', content: res.content });
     msgs.push({ role: 'user', content: res.content.filter((b) => b.type === 'tool_use').map((b) => ({ type: 'tool_result', tool_use_id: b.id, content: call(b.name, b.input) })) });
@@ -167,11 +167,8 @@ export async function answer(question, history = []) {
   if (response.stop_reason === 'refusal') {
     return { answer: '这个我帮不上忙，换个说法再问问看，或者直接问主管哦。', askBack: '', options: [], reply: '', sources: [] };
   }
-  if (response.stop_reason === 'max_tokens') {
-    throw new Error('回答太长被截断了');
-  }
-  const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
-  const data = JSON.parse(text);
+  const data = parse(response);
+  if (!String(data?.answer || '').trim() && !String(data?.ask_back || '').trim()) throw new Unfinished('空的回答');
   return {
     answer: String(data.answer || '').trim(),
     askBack: String(data.ask_back || '').trim(),
@@ -196,6 +193,13 @@ export async function allowed(req) {
   }
 }
 
+// 连上了、但 AI 没写好（太长被截、不肯答、格式不对）
+export class Unfinished extends Error {}
+export function parse(res) {
+  if (res.stop_reason === 'refusal' || res.stop_reason === 'max_tokens') throw new Unfinished(res.stop_reason);
+  try { return JSON.parse(res.content.filter((b) => b.type === 'text').map((b) => b.text).join('')); } catch { throw new Unfinished('格式不对'); }
+}
+
 // 出错时回同事看得懂的话（/api/ticket 也用）
 export function apiError(error, cors) {
   if (error instanceof Anthropic.RateLimitError) {
@@ -208,6 +212,10 @@ export function apiError(error, cors) {
   if (error instanceof Anthropic.APIError) {
     console.error(`Claude API error ${error.status}: ${error.message}`);
     return json({ error: 'AI 服务暂时出错，请稍后再试。' }, 502, cors);
+  }
+  if (error instanceof Unfinished) {
+    console.error('AI 没写好：' + error.message);
+    return json({ error: 'AI 这次没写好。换个说法再问，或照平常自己处理' }, 502, cors);
   }
   console.error('ask failed:', error);
   return json({ error: 'AI 暂时连不上，请稍后再试。' }, 500, cors);

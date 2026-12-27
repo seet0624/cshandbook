@@ -152,7 +152,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       + 'export const ServiceCenter = ' + judge('服务中心判定器.dc.html') + ';\nexport const Upline = ' + judge('改线判定器.dc.html') + ';\n'
       + 'export const FACTS = ' + fs.readFileSync(path.join(ROOT, '工具资料', '工具网站.json'), 'utf8').trim() + ';\n');
     const { TOOLS } = await import('../netlify/functions/ask/calc.mjs');
-    if (TOOLS.length < 50 || TOOLS.some((t) => !t.price.MYR || !t.pv)) throw new Error('判定器的价格表读不完整');   // 宁可停住不上线，也不要报错价
+    if (TOOLS.length < 50 || TOOLS.filter((t) => t.facts.some((f) => f.material)).length < 45 || TOOLS.some((t) => !t.price.MYR || !t.pv)) throw new Error('判定器的价格表或工具资料读不完整');   // 宁可停住不上线，也不要报错价
     console.log(`工具 ${TOOLS.length} 件`);
   }
 }
