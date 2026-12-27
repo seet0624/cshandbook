@@ -1,3 +1,4 @@
 node_modules/
 netlify/functions/ask/handbook.mjs
+netlify/functions/ask/judge.mjs
 .netlify/

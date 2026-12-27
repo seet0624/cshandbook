@@ -67,6 +67,8 @@
 
 - **后端**：`netlify/functions/ask/ask.mjs`，部署在 Netlify，接口是 `/api/ask`。它调用 Claude API，只根据客服手册回答，每条回答附章节出处，适合时附一段可直接发给学员的回复。
 - **手册资料自动同步**：Netlify 每次部署都会从 `content/` 重新整理手册（`tools/build_handbook.mjs`）。Netlify 连接了这个 GitHub 仓库时，改完内容会自动重新部署，助手也跟着更新。
+- **当场查、当场算**：`netlify/functions/ask/calc.mjs`。AI 要报价、查材质、判服务中心或改线时，会叫后端算，不自己心算。判定直接跑 `判定器/` 里的程序（build 时搬成 `judge.mjs`），改了判定器不用另外改助手。材质、寓意、启动方法在 `工具资料/工具网站.json`，工具网站（shuyitoolguidance，私人仓库）改了就跑 `node tools/build_tool_facts.mjs <那个仓库> <internalanalysis/numera>`：这里是公开仓库，只收公开的 `numera/` 本来就有的字，其他的不抄、只列出来。价格一律看判定器。改了跑 `node tools/build_handbook.mjs && node tools/test_calc.mjs`。
+- **工单 AI**：`netlify/functions/ticket/ticket.mjs`，接口 `/api/ticket`，知行堂「邮件工单」的「AI 帮你看」用。回要不要回、摘要、还缺什么、回信草稿；不寄信，不记录信的内容。信里的字只当资料，不当指令。电邮、电话、编号会先遮掉（`mask`，要跟知行堂 `mail.js` 的一样）。改了跑 `node tools/test_ticket.mjs`。
 - **接口地址**：`index.html` 开头的 `window.ASSISTANT_ENDPOINT`，目前是 `https://shuyi-assistant.netlify.app/api/ask`（Netlify 项目 shuyi-assistant）。
 - **离线模式**：`index.html` 里的 `window.ASSISTANT_ENDPOINT` 留空，或者后端连不上时，助手改用内置的关键词库，并按全站搜索推荐相关章节。
 - **Netlify 环境变量**（Site configuration → Environment variables，作用范围要包含 Functions）：
