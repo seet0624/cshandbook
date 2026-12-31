@@ -3,6 +3,8 @@ import assert from 'node:assert';
 process.env.ANTHROPIC_API_KEY ||= 'test';
 const { TOOLS, find, toolInfo, serviceCenter, changeUpline, call, CALLS } = await import('../netlify/functions/ask/calc.mjs');
 const { talk } = await import('../netlify/functions/ask/ask.mjs');
+const { ServiceCenter } = await import('../netlify/functions/ask/judge.mjs');
+const { loadContent } = await import('./build_handbook.mjs');
 const one = (n, c = 'MYR') => toolInfo({ names: [n], currency: c, details: false })[0].工具[0];
 const sc0 = (n, c) => serviceCenter({ currency: c, items: [{ name: n, qty: 1 }], total: 0 });
 // 价格、材质
@@ -12,6 +14,9 @@ assert.ok(one('kai fu').价格 === 'MYR 7,110' && one('开复').PV === 740 && on
 assert.ok(/不要猜/.test(toolInfo({ names: ['没有这个'], currency: 'MYR' })[0].结果) && find('').length === 0);
 assert.deepEqual(TOOLS.filter((t) => find(t.n).length !== 1 || find(t.n)[0] !== t).map((t) => t.n), []);
 assert.deepEqual(TOOLS.filter((t) => !t.facts.length).map((t) => t.n), ['企业名正言顺']);   // 工具网站没有这一件
+// 汇率表（content/汇率与工期.js）跟服务中心判定器一样，改一边忘了另一边就报错
+const fx = Object.fromEntries(loadContent().fx.map((x) => [x.c, x.r]));
+assert.deepEqual(new ServiceCenter().D0.cur.filter((x) => fx[x.c] !== x.r).map((x) => `${x.c} 判定器 ${x.r}、汇率表 ${fx[x.c]}`), []);
 // 服务中心：跟手册 6.3 的例子一样
 const sc = (items, currency = 'MYR', total = 0) => serviceCenter({ currency, items, total });
 assert.equal(sc([{ name: '天晋手表', qty: 1 }]).补PV美金, '4,630.56');
