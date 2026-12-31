@@ -81,7 +81,7 @@ export function changeUpline(st) {
 }
 
 const S = (properties, required) => ({ type: 'object', properties, required, additionalProperties: false });
-const CUR = { type: 'string', enum: D.cur.map((c) => c.c), description: '币别；同事没说就用 MYR' };
+const CUR = { type: 'string', enum: D.cur.map((c) => c.c), description: '币别；同事没说就用 MYR；非洲 54 国用 USD' };
 export const CALLS = {
   tool_info: { run: toolInfo, strict: true, description: '查工具的价格、PV、材质；details=true 时再给功用寓意和启动方法。名称照同事打的给就好，会自动对。', input_schema: S({ names: { type: 'array', items: { type: 'string' } }, currency: CUR, details: { type: 'boolean' } }, ['names', 'currency', 'details']) },
   service_center: { run: serviceCenter, strict: true, description: '算构不构成服务中心、哪一档、要补多少 PV（跟「服务中心判定器」同一套）。知道工具就填 items、total 填 0；只知道总额就填 total、items 给空列表。', input_schema: S({ currency: CUR, items: { type: 'array', items: S({ name: { type: 'string' }, qty: { type: 'integer' } }, ['name', 'qty']) }, total: { type: 'number' } }, ['currency', 'items', 'total']) },

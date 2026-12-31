@@ -4,9 +4,11 @@ process.env.ANTHROPIC_API_KEY ||= 'test';
 const { TOOLS, find, toolInfo, serviceCenter, changeUpline, call, CALLS } = await import('../netlify/functions/ask/calc.mjs');
 const { talk } = await import('../netlify/functions/ask/ask.mjs');
 const one = (n, c = 'MYR') => toolInfo({ names: [n], currency: c, details: false })[0].工具[0];
+const sc0 = (n, c) => serviceCenter({ currency: c, items: [{ name: n, qty: 1 }], total: 0 });
 // 价格、材质
 assert.ok(one('天解').价格 === 'MYR 67,000' && one('天解手表', 'SGD').价格 === 'SGD 22,333' && /316 钢/.test(one('天解').材质));
 assert.ok(one('天富女款').价格 === 'MYR 31,500' && one('天富手表（男）').价格 === 'MYR 39,861' && one('crown ring').名称 === '皇冠戒指' && /没写/.test(one('幸福戒指').材质));
+assert.ok(one('kai fu').价格 === 'MYR 7,110' && one('开复').PV === 740 && one('开复', 'SGD').价格 === 'SGD 2,370' && one('数字幸福手链', 'CAD').价格 === 'CAD 338' && one('天富手表（男）', 'CNY').价格 === 'CNY 75,790');   // 2027-01-01 价目表
 assert.ok(/不要猜/.test(toolInfo({ names: ['没有这个'], currency: 'MYR' })[0].结果) && find('').length === 0);
 assert.deepEqual(TOOLS.filter((t) => find(t.n).length !== 1 || find(t.n)[0] !== t).map((t) => t.n), []);
 assert.deepEqual(TOOLS.filter((t) => !t.facts.length).map((t) => t.n), ['企业名正言顺']);   // 工具网站没有这一件
